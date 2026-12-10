@@ -174,6 +174,14 @@ final class DesktopNamesCoreTests: XCTestCase {
         ])
     }
 
+    func testRenameOnClickDefaultsOffAndPersists() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "local.desktopnames.tests"))
+        defaults.removeObject(forKey: "renameOnClick")
+        XCTAssertFalse(LabelStore(defaults: defaults).renameOnClick)
+        LabelStore(defaults: defaults).renameOnClick = true
+        XCTAssertTrue(LabelStore(defaults: defaults).renameOnClick)
+    }
+
     func testInvalidStoredJSONFallsBackToEmptyLabels() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "local.desktopnames.tests"))
         defaults.set(Data("invalid".utf8), forKey: "labels")

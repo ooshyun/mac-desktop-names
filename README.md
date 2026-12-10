@@ -19,7 +19,7 @@ The build script creates an ad-hoc-signed app at `build/DesktopNames.app`. Repea
 
 Click the menu bar icon and select **Show Names in Mission Control** to enable or disable the rail. Disabling it stops polling and hides all panels.
 
-In Mission Control, point at a name in the rail and click it. The name under the pointer gets an outline, and the rail holds still while the pointer is on it. Mission Control closes and an editor opens where the name was. Press Return to save, press Escape to cancel, or click elsewhere to save. Typing in an input method such as Korean keeps the syllable that is still being composed.
+Select **Rename by Clicking Names** in the menu to turn on rename mode. It is off by default, so clicks in Mission Control behave as usual. With it on, point at a name in the rail in Mission Control and click it. The name under the pointer gets an outline, and the rail holds still while the pointer is on it. Mission Control closes and an editor opens where the name was. Press Return to save, press Escape to cancel, or click elsewhere to save. Typing in an input method such as Korean keeps the syllable that is still being composed.
 
 You can also select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list and its own rail. Desktops are numbered across displays the way Mission Control numbers them, so a second display's first desktop can be **Desktop 6**. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
 

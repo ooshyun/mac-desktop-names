@@ -27,6 +27,11 @@ public final class LabelStore {
         set { defaults.set(newValue, forKey: "enabled") }
     }
 
+    public var renameOnClick: Bool {
+        get { defaults.bool(forKey: "renameOnClick") }
+        set { defaults.set(newValue, forKey: "renameOnClick") }
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         defaults.register(defaults: ["enabled": true])

@@ -53,7 +53,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // The monitor fires 0.2-0.5 s after the click (measured), so the pointer may have
             // moved on; a window-less event carries the click's own screen location.
             let point = event.locationInWindow
-            let hit = self.panels.values.lazy.compactMap { $0.chip(at: point) }.first
+            let hit = self.store.renameOnClick ? self.panels.values.lazy.compactMap { $0.chip(at: point) }.first : nil
             self.transition(to: .dismissed(at: Date(), target: hit.map { ChipTarget(chip: $0.chip, frame: $0.frame) }))
         }
         transition(to: store.enabled ? .waiting : .off)
@@ -122,6 +122,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let spaces = readDisplaySpaces()
         let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
         let mouse = NSEvent.mouseLocation
+        let editable = store.renameOnClick
         var visibleDisplays = Set<String>()
         for bar in bars {
             guard let display = spaces.first(where: { $0.displayID == bar.displayID }),
@@ -132,12 +133,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.render(railModel(desktops: display.desktops, labels: store.labels))
             // The rail follows the Spaces bar as it expands and collapses; holding it still under
             // the pointer keeps it from moving away just before a click.
-            if !panel.isVisible || !panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
+            if !panel.isVisible || !editable || !panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
                 panel.setFrame(railFrame(display: bar.displayBounds, bandBottom: bar.bandBottom,
                                          size: panel.frame.size, primaryHeight: primaryHeight), display: true)
             }
             panel.show()
-            panel.setHovered(panel.chip(at: mouse)?.chip.key)
+            panel.setHovered(editable ? panel.chip(at: mouse)?.chip.key : nil)
         }
         for (id, panel) in panels where !visibleDisplays.contains(id) {
             panel.orderOut(nil)
@@ -150,6 +151,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggle.target = self
         toggle.state = store.enabled ? .on : .off
         menu.addItem(toggle)
+        let rename = NSMenuItem(title: "Rename by Clicking Names", action: #selector(toggleRenameOnClick), keyEquivalent: "")
+        rename.target = self
+        rename.state = store.renameOnClick ? .on : .off
+        menu.addItem(rename)
         menu.addItem(.separator())
 
         let displays = readDisplaySpaces()
@@ -182,6 +187,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnabled() {
         store.enabled.toggle()
         transition(to: store.enabled ? .waiting : .off)
+    }
+
+    @objc private func toggleRenameOnClick() {
+        store.renameOnClick.toggle()
     }
 
     @objc private func renameDesktop(_ sender: NSMenuItem) {

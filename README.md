@@ -1,6 +1,6 @@
 # Desktop Names
 
-Desktop Names adds a separate rail of custom desktop names below Apple's Spaces bar while Mission Control is open. It runs in the menu bar and does not rename Apple's desktops. The rail ignores mouse input and follows the Spaces bar when it expands.
+Desktop Names adds a separate rail of custom desktop names below Apple's Spaces bar while Mission Control is open. It runs in the menu bar and does not rename Apple's desktops. The rail ignores mouse input and follows the Spaces bar when it expands. It hides on the first click inside Mission Control and comes back if Mission Control stays open, for example after dragging a window.
 
 ## Build and run
 
@@ -19,7 +19,7 @@ The build script creates an ad-hoc-signed app at `build/DesktopNames.app`. Repea
 
 Click the menu bar icon and select **Show Names in Mission Control** to enable or disable the rail. Disabling it stops polling and hides all panels.
 
-Select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
+Select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list and its own rail. Desktops are numbered across displays the way Mission Control numbers them, so a second display's first desktop can be **Desktop 6**. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
 
 Names, colors, and the enabled setting persist in the `local.desktopnames` preferences domain. Names follow Space UUIDs. A space with an empty UUID uses its managed numeric ID instead.
 
@@ -32,7 +32,9 @@ Choose **Quit Desktop Names** to exit.
 - The 56pt inset from the Spaces bar window's bottom edge was measured on macOS 27.2.1.
 - No Accessibility, Screen Recording, or other permissions are required. Detection reads window owner, layer, and bounds, never window titles or captured pixels.
 - With separate Spaces disabled, CGS's `Main` display maps to the primary display. The rail appears there.
+- A menu bar manager or the camera notch can hide the menu bar icon. Move it to the visible section to reach the toggle.
+- Without a click, for example when leaving with Escape or a swipe, the rail hides when Mission Control removes its full-screen shield, about 0.4 s after the exit starts (measured).
 - Names truncate at 190pt. A sufficiently large desktop list can make the rail wider than its display.
 - Names for deleted Spaces remain saved. An empty-UUID space's numeric fallback may change after the space is recreated.
 
-The core XCTest suite checks parsing, measured Mission Control fixtures, labels, colors, rail models, and coordinate conversion. Live Mission Control appearance and interaction require a separate verification pass.
+The core XCTest suite checks parsing, measured Mission Control fixtures, labels, colors, rail models, and coordinate conversion. Overlay phase transitions are logged. Read them with `log show --last 5m --info --predicate 'subsystem == "local.desktopnames"'`.

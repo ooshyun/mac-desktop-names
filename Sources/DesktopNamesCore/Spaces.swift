@@ -3,6 +3,7 @@ import CoreGraphics
 
 @_silgen_name("CGSMainConnectionID") private func CGSMainConnectionID() -> UInt32
 @_silgen_name("CGSCopyManagedDisplaySpaces") private func CGSCopyManagedDisplaySpaces(_ connection: UInt32) -> CFArray
+@_silgen_name("CGSAddWindowsToSpaces") private func CGSAddWindowsToSpaces(_ connection: UInt32, _ windows: CFArray, _ spaces: CFArray)
 
 public struct SpaceKey: Hashable {
     public let raw: String
@@ -25,10 +26,12 @@ public struct Desktop: Equatable {
 public struct DisplaySpaces: Equatable {
     public let displayID: String
     public let desktops: [Desktop]
+    public let spaceIDs: [Int]
 
-    public init(displayID: String, desktops: [Desktop]) {
+    public init(displayID: String, desktops: [Desktop], spaceIDs: [Int]) {
         self.displayID = displayID
         self.desktops = desktops
+        self.spaceIDs = spaceIDs
     }
 }
 
@@ -52,7 +55,8 @@ public func parseDisplaySpaces(_ raw: [[String: Any]]) -> [DisplaySpaces] {
                 isCurrent: managedID == current
             ))
         }
-        return DisplaySpaces(displayID: id, desktops: desktops)
+        return DisplaySpaces(displayID: id, desktops: desktops,
+                             spaceIDs: spaces.compactMap { $0["ManagedSpaceID"] as? Int })
     }
 }
 
@@ -61,7 +65,15 @@ public func readDisplaySpaces() -> [DisplaySpaces] {
     return parseDisplaySpaces(raw).map { display in
         DisplaySpaces(
             displayID: display.displayID == "Main" ? displayUUID(CGMainDisplayID()) : display.displayID,
-            desktops: display.desktops
+            desktops: display.desktops,
+            spaceIDs: display.spaceIDs
         )
     }
+}
+
+// Measured on macOS 27.2.1: a stationary, all-spaces panel shown during Mission Control is
+// pinned to the one Space it first appeared on and stays hidden on every other desktop.
+// Dropping .stationary keeps it off Mission Control entirely, so membership is set explicitly.
+public func addWindow(_ windowNumber: Int, toSpaces spaceIDs: [Int]) {
+    CGSAddWindowsToSpaces(CGSMainConnectionID(), [windowNumber] as CFArray, spaceIDs as CFArray)
 }

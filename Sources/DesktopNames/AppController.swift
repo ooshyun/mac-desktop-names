@@ -160,6 +160,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 panel.setFrame(railFrame(display: bar.displayBounds, bandBottom: bar.bandBottom,
                                          size: panel.frame.size, primaryHeight: primaryHeight), display: true)
             }
+            if !panel.isVisible {
+                addWindow(panel.windowNumber, toSpaces: display.spaceIDs)
+            }
             panel.show()
             panel.setHovered(editable ? panel.chip(at: mouse)?.chip.key : nil)
         }

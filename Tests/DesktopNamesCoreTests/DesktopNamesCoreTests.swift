@@ -23,10 +23,10 @@ final class DesktopNamesCoreTests: XCTestCase {
             DisplaySpaces(displayID: "main", desktops: [
                 Desktop(key: SpaceKey(raw: "id:1"), number: 1, isCurrent: false),
                 Desktop(key: SpaceKey(raw: "work"), number: 2, isCurrent: true)
-            ]),
+            ], spaceIDs: [1, 2, 3]),
             DisplaySpaces(displayID: "external", desktops: [
                 Desktop(key: SpaceKey(raw: "mail"), number: 3, isCurrent: true)
-            ])
+            ], spaceIDs: [4])
         ])
     }
 
@@ -40,7 +40,7 @@ final class DesktopNamesCoreTests: XCTestCase {
             ]]
         ]), [DisplaySpaces(displayID: "main", desktops: [
             Desktop(key: SpaceKey(raw: "work"), number: 1, isCurrent: false)
-        ])])
+        ], spaceIDs: [1, 2])])
     }
 
     func testMeasuredClosedCollapsedAndHoveringBars() {

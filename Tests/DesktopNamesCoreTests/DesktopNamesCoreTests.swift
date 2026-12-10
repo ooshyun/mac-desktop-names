@@ -112,9 +112,21 @@ final class DesktopNamesCoreTests: XCTestCase {
             Desktop(key: SpaceKey(raw: "work"), number: 1, isCurrent: true),
             Desktop(key: SpaceKey(raw: "id:2"), number: 2, isCurrent: false)
         ], labels: ["work": Label(name: "Research", color: 3)]), RailModel(chips: [
-            Chip(number: 1, name: "Research", color: 3, isCurrent: true),
-            Chip(number: 2, name: nil, color: nil, isCurrent: false)
+            Chip(key: SpaceKey(raw: "work"), number: 1, name: "Research", color: 3, isCurrent: true),
+            Chip(key: SpaceKey(raw: "id:2"), number: 2, name: nil, color: nil, isCurrent: false)
         ]))
+    }
+
+    func testEditorOriginCoversChipAndStaysOnScreen() {
+        let main = CGRect(x: 0, y: 0, width: 1800, height: 1131)
+        let external = CGRect(x: 1800, y: 89, width: 1920, height: 1056)
+        let size = CGSize(width: 260, height: 36)
+        XCTAssertEqual(editorOrigin(chipFrame: CGRect(x: 1000, y: 1043, width: 120, height: 26), inset: 5, size: size, visible: main),
+                       CGPoint(x: 995, y: 1038))
+        XCTAssertEqual(editorOrigin(chipFrame: CGRect(x: 1700, y: 1043, width: 90, height: 26), inset: 5, size: size, visible: main),
+                       CGPoint(x: 1540, y: 1038))
+        XCTAssertEqual(editorOrigin(chipFrame: CGRect(x: 1802, y: 1120, width: 120, height: 26), inset: 5, size: size, visible: external),
+                       CGPoint(x: 1800, y: 1109))
     }
 
     func testNextColorUsesFirstGapThenCycles() {

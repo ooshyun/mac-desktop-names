@@ -19,7 +19,9 @@ The build script creates an ad-hoc-signed app at `build/DesktopNames.app`. Repea
 
 Click the menu bar icon and select **Show Names in Mission Control** to enable or disable the rail. Disabling it stops polling and hides all panels.
 
-Select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list and its own rail. Desktops are numbered across displays the way Mission Control numbers them, so a second display's first desktop can be **Desktop 6**. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
+In Mission Control, point at a name in the rail and click it. The name under the pointer gets an outline, and the rail holds still while the pointer is on it. Mission Control closes and an editor opens where the name was. Press Return to save, press Escape to cancel, or click elsewhere to save. Typing in an input method such as Korean keeps the syllable that is still being composed.
+
+You can also select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list and its own rail. Desktops are numbered across displays the way Mission Control numbers them, so a second display's first desktop can be **Desktop 6**. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
 
 Names, colors, and the enabled setting persist in the `local.desktopnames` preferences domain. Names follow Space UUIDs. A space with an empty UUID uses its managed numeric ID instead.
 
@@ -34,6 +36,7 @@ Choose **Quit Desktop Names** to exit.
 - With separate Spaces disabled, CGS's `Main` display maps to the primary display. The rail appears there.
 - A menu bar manager or the camera notch can hide the menu bar icon. Move it to the visible section to reach the toggle.
 - Without a click, for example when leaving with Escape or a swipe, the rail hides when Mission Control removes its full-screen shield, about 0.4 s after the exit starts (measured).
+- Mission Control receives every click itself, at any window level, so a name cannot be edited while Mission Control stays open. The click also reaches whatever Mission Control shows under the rail, so a window thumbnail under the name can come forward as Mission Control closes.
 - Names truncate at 190pt. A sufficiently large desktop list can make the rail wider than its display.
 - Names for deleted Spaces remain saved. An empty-UUID space's numeric fallback may change after the space is recreated.
 

@@ -5,17 +5,37 @@ import os
 private let log = Logger(subsystem: "local.desktopnames", category: "overlay")
 
 final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    enum Phase: Equatable { case off, waiting, showing, dismissed(at: Date) }
+    struct ChipTarget: Equatable {
+        let chip: Chip
+        let frame: NSRect
+    }
+
+    enum Phase: Equatable {
+        case off, waiting, showing
+        case dismissed(at: Date, target: ChipTarget?)
+        case editing(ChipTarget)
+
+        var name: String {
+            switch self {
+            case .off: "off"
+            case .waiting: "waiting"
+            case .showing: "showing"
+            case .dismissed(_, let target): target == nil ? "dismissed" : "dismissed on chip"
+            case .editing: "editing"
+            }
+        }
+    }
 
     // A click in Mission Control usually closes it, but the Spaces bar window outlives the
     // click by 0.5-1 s (measured). Clicks that keep it open (drag, "+") restore the rail.
-    private static let dismissRecovery: TimeInterval = 0.8
+    private static let dismissRecovery: TimeInterval = 1.5
 
     private let store = LabelStore(defaults: .standard)
     private var statusItem: NSStatusItem?
     private var timer: Timer?
     private var clickMonitor: Any?
     private var panels: [String: RailPanel] = [:]
+    private var editor: NameEditor?
     private(set) var phase: Phase = .off
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,9 +48,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
         statusItem = item
-        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             guard let self, self.phase == .showing else { return }
-            self.transition(to: .dismissed(at: Date()))
+            // The monitor fires 0.2-0.5 s after the click (measured), so the pointer may have
+            // moved on; a window-less event carries the click's own screen location.
+            let point = event.locationInWindow
+            let hit = self.panels.values.lazy.compactMap { $0.chip(at: point) }.first
+            self.transition(to: .dismissed(at: Date(), target: hit.map { ChipTarget(chip: $0.chip, frame: $0.frame) }))
         }
         transition(to: store.enabled ? .waiting : .off)
     }
@@ -42,29 +66,53 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transition(to next: Phase) {
         timer?.invalidate()
         timer = nil
-        log.info("phase \(String(describing: self.phase), privacy: .public) -> \(String(describing: next), privacy: .public)")
+        log.info("phase \(self.phase.name, privacy: .public) -> \(next.name, privacy: .public)")
         phase = next
         if next != .showing {
             panels.values.forEach { $0.orderOut(nil) }
         }
-        guard next != .off else { return }
-        let timer = Timer(timeInterval: next == .waiting ? 0.12 : 1.0 / 30.0, repeats: true) { [weak self] _ in
+        let interval: TimeInterval
+        switch next {
+        case .off:
+            return
+        case .editing(let target):
+            beginEditing(target)
+            return
+        case .waiting:
+            interval = 0.12
+        case .showing, .dismissed:
+            interval = 1.0 / 30.0
+        }
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.tick()
         }
         self.timer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
+    private func beginEditing(_ target: ChipTarget) {
+        let editor = NameEditor(chip: target.chip, chipFrame: target.frame) { [weak self] text in
+            guard let self else { return }
+            if let text { self.store.setName(text, for: target.chip.key) }
+            self.editor = nil
+            self.transition(to: self.store.enabled ? .waiting : .off)
+        }
+        self.editor = editor
+        editor.begin()
+    }
+
     private func tick() {
-        guard phase != .off else { return }
         let bars = currentSpacesBars()
         switch (phase, bars.isEmpty) {
-        case (.off, _), (.waiting, true):
+        case (.off, _), (.editing, _), (.waiting, true):
             return
-        case (.showing, true), (.dismissed, true):
+        case (.showing, true):
             transition(to: .waiting)
             return
-        case (.dismissed(let at), false) where Date().timeIntervalSince(at) < Self.dismissRecovery:
+        case (.dismissed(_, let target), true):
+            transition(to: target.map(Phase.editing) ?? .waiting)
+            return
+        case (.dismissed(let at, _), false) where Date().timeIntervalSince(at) < Self.dismissRecovery:
             return
         case (.waiting, false), (.dismissed, false):
             transition(to: .showing)
@@ -73,6 +121,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let spaces = readDisplaySpaces()
         let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
+        let mouse = NSEvent.mouseLocation
         var visibleDisplays = Set<String>()
         for bar in bars {
             guard let display = spaces.first(where: { $0.displayID == bar.displayID }),
@@ -81,9 +130,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let panel = panels[bar.displayID] ?? RailPanel()
             panels[bar.displayID] = panel
             panel.render(railModel(desktops: display.desktops, labels: store.labels))
-            panel.setFrame(railFrame(display: bar.displayBounds, bandBottom: bar.bandBottom,
-                                     size: panel.frame.size, primaryHeight: primaryHeight), display: true)
+            // The rail follows the Spaces bar as it expands and collapses; holding it still under
+            // the pointer keeps it from moving away just before a click.
+            if !panel.isVisible || !panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
+                panel.setFrame(railFrame(display: bar.displayBounds, bandBottom: bar.bandBottom,
+                                         size: panel.frame.size, primaryHeight: primaryHeight), display: true)
+            }
             panel.show()
+            panel.setHovered(panel.chip(at: mouse)?.chip.key)
         }
         for (id, panel) in panels where !visibleDisplays.contains(id) {
             panel.orderOut(nil)

@@ -79,8 +79,22 @@ final class DesktopNamesCoreTests: XCTestCase {
         ])
     }
 
+    func testMeasuredClosingStateHidesBarsOnceShieldsAreGone() {
+        let closing = [
+            window("Dock", 20, 0, 0, 1800, 1169),
+            window("WindowManager", 14, 0, 0, 1800, 134),
+            window("WindowManager", 14, 1800, 0, 1920, 96)
+        ]
+        XCTAssertEqual(spacesBars(windows: closing, displays: displays), [])
+        let mainShieldGoneFirst = closing + [window("WindowManager", 19, 1800, 0, 1920, 1080)]
+        XCTAssertEqual(spacesBars(windows: mainShieldGoneFirst, displays: displays), [
+            SpacesBar(displayID: "external", displayBounds: CGRect(x: 1800, y: 0, width: 1920, height: 1080), bandBottom: 40)
+        ])
+    }
+
     func testBarMatchingRejectsWrongOwnerLayerOriginAndWidth() {
         let windows = [
+            window("WindowManager", 19, 0, 0, 1800, 1169),
             window("Dock", 14, 0, 0, 1800, 134),
             window("WindowManager", 15, 0, 0, 1800, 134),
             window("WindowManager", 14, 2, 0, 1800, 134),

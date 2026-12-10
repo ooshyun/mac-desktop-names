@@ -1,12 +1,20 @@
 import AppKit
 import DesktopNamesCore
+import os
+
+private let log = Logger(subsystem: "local.desktopnames", category: "overlay")
 
 final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    enum Phase { case off, waiting, showing }
+    enum Phase: Equatable { case off, waiting, showing, dismissed(at: Date) }
+
+    // A click in Mission Control usually closes it, but the Spaces bar window outlives the
+    // click by 0.5-1 s (measured). Clicks that keep it open (drag, "+") restore the rail.
+    private static let dismissRecovery: TimeInterval = 0.8
 
     private let store = LabelStore(defaults: .standard)
     private var statusItem: NSStatusItem?
     private var timer: Timer?
+    private var clickMonitor: Any?
     private var panels: [String: RailPanel] = [:]
     private(set) var phase: Phase = .off
 
@@ -20,6 +28,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
         statusItem = item
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            guard let self, self.phase == .showing else { return }
+            self.transition(to: .dismissed(at: Date()))
+        }
         transition(to: store.enabled ? .waiting : .off)
     }
 
@@ -30,6 +42,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transition(to next: Phase) {
         timer?.invalidate()
         timer = nil
+        log.info("phase \(String(describing: self.phase), privacy: .public) -> \(String(describing: next), privacy: .public)")
         phase = next
         if next != .showing {
             panels.values.forEach { $0.orderOut(nil) }
@@ -45,11 +58,19 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func tick() {
         guard phase != .off else { return }
         let bars = currentSpacesBars()
-        guard !bars.isEmpty else {
-            if phase == .showing { transition(to: .waiting) }
+        switch (phase, bars.isEmpty) {
+        case (.off, _), (.waiting, true):
             return
+        case (.showing, true), (.dismissed, true):
+            transition(to: .waiting)
+            return
+        case (.dismissed(let at), false) where Date().timeIntervalSince(at) < Self.dismissRecovery:
+            return
+        case (.waiting, false), (.dismissed, false):
+            transition(to: .showing)
+        case (.showing, false):
+            break
         }
-        if phase == .waiting { transition(to: .showing) }
         let spaces = readDisplaySpaces()
         let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
         var visibleDisplays = Set<String>()

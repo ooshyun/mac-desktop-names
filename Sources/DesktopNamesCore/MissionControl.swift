@@ -17,21 +17,32 @@ public struct SpacesBar: Equatable {
 // Measured on macOS 27.2.1: the visible band ends 56pt above its window's bottom edge.
 private let measuredSpacesBarBottomInset: CGFloat = 56
 
+private let spacesBarLayer = 14
+// Measured on macOS 27.2.1: when Mission Control starts closing, its full-screen shield
+// disappears about 125 ms before the Spaces bar does.
+private let shieldLayer = 19
+
 public func spacesBars(windows: [[String: Any]], displays: [(id: String, bounds: CGRect)]) -> [SpacesBar] {
-    displays.compactMap { display in
-        for window in windows {
-            guard window[kCGWindowOwnerName as String] as? String == "WindowManager",
-                  window[kCGWindowLayer as String] as? Int == 14,
-                  let values = window[kCGWindowBounds as String] as? [String: Any],
-                  let bounds = CGRect(dictionaryRepresentation: values as CFDictionary),
-                  abs(bounds.minX - display.bounds.minX) <= 1,
-                  abs(bounds.minY - display.bounds.minY) <= 1,
-                  abs(bounds.width - display.bounds.width) <= 1 else { continue }
-            return SpacesBar(displayID: display.id, displayBounds: display.bounds,
-                             bandBottom: bounds.maxY - measuredSpacesBarBottomInset)
+    let frames = windows.compactMap(windowManagerFrame)
+    return displays.compactMap { display in
+        let anchored = frames.filter { frame in
+            abs(frame.bounds.minX - display.bounds.minX) <= 1 &&
+                abs(frame.bounds.minY - display.bounds.minY) <= 1 &&
+                abs(frame.bounds.width - display.bounds.width) <= 1
         }
-        return nil
+        guard anchored.contains(where: { $0.layer == shieldLayer }),
+              let bar = anchored.first(where: { $0.layer == spacesBarLayer }) else { return nil }
+        return SpacesBar(displayID: display.id, displayBounds: display.bounds,
+                         bandBottom: bar.bounds.maxY - measuredSpacesBarBottomInset)
     }
+}
+
+private func windowManagerFrame(_ window: [String: Any]) -> (layer: Int, bounds: CGRect)? {
+    guard window[kCGWindowOwnerName as String] as? String == "WindowManager",
+          let layer = window[kCGWindowLayer as String] as? Int,
+          let values = window[kCGWindowBounds as String] as? [String: Any],
+          let bounds = CGRect(dictionaryRepresentation: values as CFDictionary) else { return nil }
+    return (layer, bounds)
 }
 
 public func displayUUID(_ id: CGDirectDisplayID) -> String {

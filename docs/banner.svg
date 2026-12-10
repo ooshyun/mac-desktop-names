@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="600" viewBox="0 0 760 300" role="img" aria-labelledby="title desc">
+  <title id="title">Desktop Names in Mission Control</title>
+  <desc id="desc">Illustration of Mission Control with five desktops in the Spaces bar and a row of names under it: Inbox, Code, Research, Design and Music.</desc>
+  <rect width="760" height="300" rx="12" fill="#232a3a"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g id="spaces-bar">
+      <g transform="translate(112 14)">
+        <rect width="96" height="56" rx="6" fill="#3a4560"/>
+        <rect x="10" y="9" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="40" y="18" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.75"/>
+        <text x="48" y="71" font-size="10" fill="#c3c9d8" text-anchor="middle">Desktop 1</text>
+      </g>
+      <g transform="translate(222 14)">
+        <rect width="96" height="56" rx="6" fill="#3a4560" stroke="#ffffff" stroke-width="2"/>
+        <rect x="10" y="9" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="40" y="18" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.75"/>
+        <text x="48" y="71" font-size="10" fill="#c3c9d8" text-anchor="middle">Desktop 2</text>
+      </g>
+      <g transform="translate(332 14)">
+        <rect width="96" height="56" rx="6" fill="#3a4560"/>
+        <rect x="10" y="9" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="40" y="18" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.75"/>
+        <text x="48" y="71" font-size="10" fill="#c3c9d8" text-anchor="middle">Desktop 3</text>
+      </g>
+      <g transform="translate(442 14)">
+        <rect width="96" height="56" rx="6" fill="#3a4560"/>
+        <rect x="10" y="9" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="40" y="18" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.75"/>
+        <text x="48" y="71" font-size="10" fill="#c3c9d8" text-anchor="middle">Desktop 4</text>
+      </g>
+      <g transform="translate(552 14)">
+        <rect width="96" height="56" rx="6" fill="#3a4560"/>
+        <rect x="10" y="9" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="40" y="18" width="44" height="30" rx="3" fill="#ffffff" fill-opacity="0.75"/>
+        <text x="48" y="71" font-size="10" fill="#c3c9d8" text-anchor="middle">Desktop 5</text>
+      </g>
+    </g>
+    <g id="names-rail" font-size="12" font-weight="600" fill="#ffffff">
+      <rect x="174" y="98" width="413" height="38" rx="19" fill="#10131c" fill-opacity="0.92" stroke="#ffffff" stroke-opacity="0.14"/>
+      <circle cx="194" cy="117" r="4" fill="#4C9BFF"/>
+      <text x="205" y="121">Inbox</text>
+      <rect x="252" y="103" width="69" height="28" rx="14" fill="#ffffff" fill-opacity="0.2"/>
+      <circle cx="268" cy="117" r="4" fill="#FF9F43"/>
+      <text x="279" y="121">Code</text>
+      <circle cx="341" cy="117" r="4" fill="#2EC4B6"/>
+      <text x="352" y="121">Research</text>
+      <circle cx="439" cy="117" r="4" fill="#B18CFF"/>
+      <text x="450" y="121">Design</text>
+      <circle cx="524" cy="117" r="4" fill="#FF6B9A"/>
+      <text x="535" y="121">Music</text>
+    </g>
+  </g>
+  <g id="windows">
+    <rect x="80" y="178" width="180" height="104" rx="6" fill="#e8ebf1"/>
+    <path d="M86 178h168a6 6 0 0 1 6 6v8H80v-8a6 6 0 0 1 6-6z" fill="#d3d8e2"/>
+    <rect x="92" y="204" width="108" height="8" rx="4" fill="#c4cad6"/>
+    <rect x="92" y="220" width="72" height="8" rx="4" fill="#c4cad6"/>
+    <rect x="280" y="154" width="220" height="128" rx="6" fill="#f2f4f8"/>
+    <path d="M286 154h208a6 6 0 0 1 6 6v8H280v-8a6 6 0 0 1 6-6z" fill="#d3d8e2"/>
+    <rect x="292" y="180" width="154" height="8" rx="4" fill="#c4cad6"/>
+    <rect x="292" y="196" width="110" height="8" rx="4" fill="#c4cad6"/>
+    <rect x="292" y="212" width="196" height="56" rx="4" fill="#dde2ea"/>
+    <rect x="520" y="186" width="160" height="96" rx="6" fill="#e8ebf1"/>
+    <path d="M526 186h148a6 6 0 0 1 6 6v8H520v-8a6 6 0 0 1 6-6z" fill="#d3d8e2"/>
+    <rect x="532" y="212" width="88" height="8" rx="4" fill="#c4cad6"/>
+  </g>
+</svg>

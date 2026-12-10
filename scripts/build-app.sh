@@ -22,5 +22,8 @@ printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>
     <key>CFBundleVersion</key><string>1</string>
 </dict>
 </plist>' > "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+# A stable signing identity keeps the Accessibility grant across rebuilds; ad-hoc signatures
+# change with every build and macOS forgets the grant.
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}"
+codesign --force --sign "${IDENTITY:--}" "$APP"
 printf 'Built %s\n' "$APP"

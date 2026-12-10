@@ -174,6 +174,12 @@ final class DesktopNamesCoreTests: XCTestCase {
         ])
     }
 
+    func testDesktopNumberComesFromTheTitlesTrailingNumber() {
+        XCTAssertEqual(desktopNumber(fromTitle: "Desktop 6"), 6)
+        XCTAssertEqual(desktopNumber(fromTitle: "데스크탑 12"), 12)
+        XCTAssertNil(desktopNumber(fromTitle: "Safari"))
+    }
+
     func testRenameOnClickDefaultsOffAndPersists() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "local.desktopnames.tests"))
         defaults.removeObject(forKey: "renameOnClick")

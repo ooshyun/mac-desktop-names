@@ -45,6 +45,10 @@ private func windowManagerFrame(_ window: [String: Any]) -> (layer: Int, bounds:
     return (layer, bounds)
 }
 
+public func desktopNumber(fromTitle title: String) -> Int? {
+    title.split(separator: " ").last.flatMap { Int($0) }
+}
+
 public func displayUUID(_ id: CGDirectDisplayID) -> String {
     CFUUIDCreateString(nil, CGDisplayCreateUUIDFromDisplayID(id).takeRetainedValue()) as String
 }

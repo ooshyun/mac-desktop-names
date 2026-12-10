@@ -36,6 +36,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var clickMonitor: Any?
     private var panels: [String: RailPanel] = [:]
     private var editor: NameEditor?
+    private var clickTap: ClickTap?
+    private var desktopButtons: [Int: AXUIElement] = [:]
     private(set) var phase: Phase = .off
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -70,6 +72,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         phase = next
         if next != .showing {
             panels.values.forEach { $0.orderOut(nil) }
+            desktopButtons = [:]
+        } else if clickTap == nil, AXIsProcessTrusted() {
+            clickTap = ClickTap { [weak self] point in self?.switchToClickedDesktop(at: point) ?? false }
+        }
+        switch next {
+        case .showing, .dismissed:
+            clickTap?.setEnabled(true)
+        case .off, .waiting, .editing:
+            clickTap?.setEnabled(false)
         }
         let interval: TimeInterval
         switch next {
@@ -88,6 +99,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         self.timer = timer
         RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func switchToClickedDesktop(at point: NSPoint) -> Bool {
+        guard phase == .showing,
+              let hit = panels.values.lazy.compactMap({ $0.chip(at: point) }).first,
+              let button = desktopButtons[hit.chip.number] else { return false }
+        transition(to: .dismissed(at: Date(), target: store.renameOnClick ? ChipTarget(chip: hit.chip, frame: hit.frame) : nil))
+        DispatchQueue.main.async { pressDesktopButton(button) }
+        return true
     }
 
     private func beginEditing(_ target: ChipTarget) {
@@ -118,6 +138,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             transition(to: .showing)
         case (.showing, false):
             break
+        }
+        if clickTap != nil, desktopButtons.isEmpty {
+            desktopButtons = missionControlDesktopButtons()
         }
         let spaces = readDisplaySpaces()
         let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
@@ -155,6 +178,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         rename.target = self
         rename.state = store.renameOnClick ? .on : .off
         menu.addItem(rename)
+        if !AXIsProcessTrusted() {
+            let allow = NSMenuItem(title: "Allow Switching Desktops by Clicking Names…", action: #selector(requestAccessibility), keyEquivalent: "")
+            allow.target = self
+            menu.addItem(allow)
+        }
         menu.addItem(.separator())
 
         let displays = readDisplaySpaces()
@@ -187,6 +215,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnabled() {
         store.enabled.toggle()
         transition(to: store.enabled ? .waiting : .off)
+    }
+
+    @objc private func requestAccessibility() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        guard !AXIsProcessTrustedWithOptions(options),
+              let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else { return }
+        NSWorkspace.shared.open(pane)
     }
 
     @objc private func toggleRenameOnClick() {

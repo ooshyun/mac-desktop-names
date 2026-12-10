@@ -32,7 +32,9 @@ Choose **Quit Desktop Names** to exit.
 - The app uses private CGS APIs and WindowManager window geometry. macOS updates may break it.
 - It cannot be sandboxed or shipped on the App Store.
 - The 56pt inset from the Spaces bar window's bottom edge was measured on macOS 27.2.1.
-- No Accessibility, Screen Recording, or other permissions are required. Detection reads window owner, layer, and bounds, never window titles or captured pixels.
+- Showing names needs no permissions. Clicking a name to switch to its desktop needs Accessibility access: choose **Allow Switching Desktops by Clicking Names…** in the menu and turn on Desktop Names in System Settings. The app then claims clicks on names before Mission Control sees them and presses Mission Control's own button for that desktop. With rename mode on, the editor opens after the switch. Without access, a click on a name behaves like any Mission Control click.
+- The build script signs with the first Apple Development identity it finds, or with `SIGN_IDENTITY`, so the Accessibility grant survives rebuilds. Without an identity it signs ad hoc and the grant must be renewed after each build.
+- Detection of Mission Control needs no Screen Recording permission. Detection reads window owner, layer, and bounds, never window titles or captured pixels.
 - With separate Spaces disabled, CGS's `Main` display maps to the primary display. The rail appears there.
 - A menu bar manager or the camera notch can hide the menu bar icon. Move it to the visible section to reach the toggle.
 - Without a click, for example when leaving with Escape or a swipe, the rail hides when Mission Control removes its full-screen shield, about 0.4 s after the exit starts (measured).

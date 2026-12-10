@@ -4,10 +4,10 @@ public struct Chip: Equatable {
     public let key: SpaceKey
     public let number: Int
     public let name: String?
-    public let color: Int?
+    public let color: RGB?
     public let isCurrent: Bool
 
-    public init(key: SpaceKey, number: Int, name: String?, color: Int?, isCurrent: Bool) {
+    public init(key: SpaceKey, number: Int, name: String?, color: RGB?, isCurrent: Bool) {
         self.key = key
         self.number = number
         self.name = name

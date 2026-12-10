@@ -203,6 +203,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 var title = "Desktop \(desktop.number)"
                 if let label = store.labels[desktop.key.raw] { title += ": \(label.name)" }
                 if desktop.isCurrent { title += " (current)" }
+                title += "…"
                 let item = NSMenuItem(title: title, action: #selector(renameDesktop(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = desktop
@@ -233,18 +234,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func renameDesktop(_ sender: NSMenuItem) {
         guard let desktop = sender.representedObject as? Desktop else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Rename Desktop \(desktop.number)"
-        alert.informativeText = "Leave empty to use the default name."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        field.stringValue = store.labels[desktop.key.raw]?.name ?? ""
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
-        if alert.runModal() == .alertFirstButtonReturn {
-            store.setName(field.stringValue, for: desktop.key)
+        NSApp.activate()
+        let details = DesktopDetails(number: desktop.number, name: store.labels[desktop.key.raw]?.name ?? "",
+                                     color: store.color(for: desktop.key))
+        if let result = details.run() {
+            store.setLabel(name: result.name, color: result.color, for: desktop.key)
         }
     }
 

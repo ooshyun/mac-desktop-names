@@ -6,11 +6,6 @@ final class RailPanel: NSPanel {
     private var chips: [(chip: Chip, view: NSView)] = []
     private var hovered: SpaceKey?
 
-    private static let palette: [NSColor] = [
-        color(0x4c9bff), color(0xff9f43), color(0x2ec4b6),
-        color(0xb18cff), color(0xff6b9a), color(0xffd166)
-    ]
-
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
@@ -106,7 +101,7 @@ final class RailPanel: NSPanel {
 
         let dot = NSView()
         dot.wantsLayer = true
-        let dotColor = chip.color.flatMap { palette.indices.contains($0) ? palette[$0] : nil } ?? color(0xa0a4ad)
+        let dotColor = chip.color?.nsColor ?? RGB(hex: 0xA0A4AD).nsColor
         dot.layer?.backgroundColor = dotColor.cgColor
         dot.layer?.cornerRadius = 4
         dot.translatesAutoresizingMaskIntoConstraints = false
@@ -146,11 +141,5 @@ final class RailPanel: NSPanel {
             row.topAnchor.constraint(equalTo: container.topAnchor, constant: vertical),
             row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -vertical)
         ])
-    }
-
-    private static func color(_ rgb: UInt32) -> NSColor {
-        NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255,
-                green: CGFloat((rgb >> 8) & 255) / 255,
-                blue: CGFloat(rgb & 255) / 255, alpha: 1)
     }
 }

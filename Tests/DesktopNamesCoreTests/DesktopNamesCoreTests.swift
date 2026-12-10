@@ -1,0 +1,165 @@
+import XCTest
+import CoreGraphics
+@testable import DesktopNamesCore
+
+final class DesktopNamesCoreTests: XCTestCase {
+    private let displays: [(id: String, bounds: CGRect)] = [
+        ("main", CGRect(x: 0, y: 0, width: 1800, height: 1169)),
+        ("external", CGRect(x: 1800, y: 0, width: 1920, height: 1080))
+    ]
+
+    func testParsingNumbersOnlyDesktopsAndUsesIDForEmptyUUID() {
+        let raw: [[String: Any]] = [
+            ["Display Identifier": "main", "Current Space": ["ManagedSpaceID": 3], "Spaces": [
+                ["ManagedSpaceID": 1, "uuid": "", "type": 0],
+                ["ManagedSpaceID": 2, "uuid": "fullscreen", "type": 4],
+                ["ManagedSpaceID": 3, "uuid": "work", "type": 0]
+            ]],
+            ["Display Identifier": "external", "Current Space": ["ManagedSpaceID": 4], "Spaces": [
+                ["ManagedSpaceID": 4, "uuid": "mail", "type": 0]
+            ]]
+        ]
+        XCTAssertEqual(parseDisplaySpaces(raw), [
+            DisplaySpaces(displayID: "main", desktops: [
+                Desktop(key: SpaceKey(raw: "id:1"), number: 1, isCurrent: false),
+                Desktop(key: SpaceKey(raw: "work"), number: 2, isCurrent: true)
+            ]),
+            DisplaySpaces(displayID: "external", desktops: [
+                Desktop(key: SpaceKey(raw: "mail"), number: 1, isCurrent: true)
+            ])
+        ])
+    }
+
+    func testMalformedSpacesAreSkippedAndFullscreenCurrentDoesNotSelectDesktop() {
+        XCTAssertEqual(parseDisplaySpaces([
+            [:],
+            ["Display Identifier": "main", "Current Space": ["ManagedSpaceID": 2], "Spaces": [
+                ["ManagedSpaceID": 1, "uuid": "work", "type": 0],
+                ["ManagedSpaceID": 2, "uuid": "full", "type": 4],
+                ["uuid": "bad", "type": 0]
+            ]]
+        ]), [DisplaySpaces(displayID: "main", desktops: [
+            Desktop(key: SpaceKey(raw: "work"), number: 1, isCurrent: false)
+        ])])
+    }
+
+    func testMeasuredClosedCollapsedAndHoveringBars() {
+        XCTAssertEqual(spacesBars(windows: [], displays: displays), [])
+        let collapsed = [
+            window("Dock", 20, 0, 0, 1800, 1169),
+            window("WindowManager", 19, 1800, 0, 1920, 1080),
+            window("WindowManager", 19, 0, 0, 1800, 1169),
+            window("WindowManager", 14, 0, 0, 1800, 134),
+            window("WindowManager", 14, 1800, 0, 1920, 96),
+            window("WindowManager", 2, 1172, 670, 110, 90),
+            window("WindowManager", 0, 607, 372, 1182, 748),
+            window("WindowManager", 0, 2673, 555, 173, 30)
+        ]
+        XCTAssertEqual(spacesBars(windows: collapsed, displays: displays), [
+            SpacesBar(displayID: "main", displayBounds: CGRect(x: 0, y: 0, width: 1800, height: 1169), bandBottom: 78),
+            SpacesBar(displayID: "external", displayBounds: CGRect(x: 1800, y: 0, width: 1920, height: 1080), bandBottom: 40)
+        ])
+        let hovering = [
+            window("Dock", 20, 0, 0, 1800, 1169),
+            window("WindowManager", 19, 1800, 0, 1920, 1080),
+            window("WindowManager", 19, 0, 0, 1800, 1169),
+            window("WindowManager", 15, 473, 37, 170, 129),
+            window("WindowManager", 15, 643, 37, 170, 129),
+            window("WindowManager", 15, 983, 37, 170, 129),
+            window("WindowManager", 15, 2665, 13, 190, 129),
+            window("WindowManager", 15, 1153, 37, 170, 129),
+            window("WindowManager", 15, 813, 37, 170, 129),
+            window("WindowManager", 14, 0, 0, 1800, 226),
+            window("WindowManager", 14, 1800, 0, 1920, 202),
+            window("WindowManager", 0, 2673, 608, 173, 30)
+        ]
+        XCTAssertEqual(spacesBars(windows: hovering, displays: displays), [
+            SpacesBar(displayID: "main", displayBounds: CGRect(x: 0, y: 0, width: 1800, height: 1169), bandBottom: 170),
+            SpacesBar(displayID: "external", displayBounds: CGRect(x: 1800, y: 0, width: 1920, height: 1080), bandBottom: 146)
+        ])
+    }
+
+    func testBarMatchingRejectsWrongOwnerLayerOriginAndWidth() {
+        let windows = [
+            window("Dock", 14, 0, 0, 1800, 134),
+            window("WindowManager", 15, 0, 0, 1800, 134),
+            window("WindowManager", 14, 2, 0, 1800, 134),
+            window("WindowManager", 14, 0, 2, 1800, 134),
+            window("WindowManager", 14, 0, 0, 1798, 134),
+            window("WindowManager", 14, 0.5, 0.5, 1799.5, 134)
+        ]
+        XCTAssertEqual(spacesBars(windows: windows, displays: displays), [
+            SpacesBar(displayID: "main", displayBounds: CGRect(x: 0, y: 0, width: 1800, height: 1169), bandBottom: 78.5)
+        ])
+    }
+
+    func testRailModelPreservesOrderAndUnnamedDefaults() {
+        XCTAssertEqual(railModel(desktops: [
+            Desktop(key: SpaceKey(raw: "work"), number: 1, isCurrent: true),
+            Desktop(key: SpaceKey(raw: "id:2"), number: 2, isCurrent: false)
+        ], labels: ["work": Label(name: "Research", color: 3)]), RailModel(chips: [
+            Chip(number: 1, name: "Research", color: 3, isCurrent: true),
+            Chip(number: 2, name: nil, color: nil, isCurrent: false)
+        ]))
+    }
+
+    func testNextColorUsesFirstGapThenCycles() {
+        XCTAssertEqual(nextColor(used: [], paletteCount: 6), 0)
+        XCTAssertEqual(nextColor(used: [0, 2, 3], paletteCount: 6), 1)
+        XCTAssertEqual(nextColor(used: [0, 1, 2, 3, 4, 5], paletteCount: 6), 0)
+        XCTAssertEqual(nextColor(used: [0, 1, 2, 3, 4, 5, 0], paletteCount: 6), 1)
+    }
+
+    func testRailFramesUsePrimaryHeightForBothDisplays() {
+        let size = CGSize(width: 600, height: 40)
+        XCTAssertEqual(railFrame(display: displays[0].bounds, bandBottom: 78, size: size, primaryHeight: 1169),
+                       CGRect(x: 600, y: 1041, width: 600, height: 40))
+        XCTAssertEqual(railFrame(display: displays[1].bounds, bandBottom: 40, size: size, primaryHeight: 1169),
+                       CGRect(x: 2460, y: 1079, width: 600, height: 40))
+        XCTAssertEqual(railFrame(display: displays[0].bounds, bandBottom: 170, size: size, primaryHeight: 1169),
+                       CGRect(x: 600, y: 949, width: 600, height: 40))
+        XCTAssertEqual(railFrame(display: displays[1].bounds, bandBottom: 146, size: size, primaryHeight: 1169),
+                       CGRect(x: 2460, y: 973, width: 600, height: 40))
+        XCTAssertEqual(railFrame(display: CGRect(x: 0, y: -1080, width: 1920, height: 1080), bandBottom: -1040, size: size, primaryHeight: 1169),
+                       CGRect(x: 660, y: 2159, width: 600, height: 40))
+    }
+
+    func testLabelStoreRoundTripTrimsRenamesAndClears() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "local.desktopnames.tests"))
+        defaults.set(true, forKey: "enabled")
+        defaults.set(Data("{}".utf8), forKey: "labels")
+        defer {
+            defaults.set(true, forKey: "enabled")
+            defaults.set(Data("{}".utf8), forKey: "labels")
+        }
+        let store = LabelStore(defaults: defaults)
+        XCTAssertTrue(store.enabled)
+        store.setName("  Research\n", for: SpaceKey(raw: "work"))
+        store.setName("Mail", for: SpaceKey(raw: "mail"))
+        store.setName("Papers", for: SpaceKey(raw: "work"))
+        store.enabled = false
+        let restored = LabelStore(defaults: defaults)
+        XCTAssertFalse(restored.enabled)
+        XCTAssertEqual(restored.labels, ["work": Label(name: "Papers", color: 0), "mail": Label(name: "Mail", color: 1)])
+        restored.setName(" \n ", for: SpaceKey(raw: "work"))
+        restored.setName("Scratch", for: SpaceKey(raw: "scratch"))
+        XCTAssertEqual(LabelStore(defaults: defaults).labels, [
+            "mail": Label(name: "Mail", color: 1), "scratch": Label(name: "Scratch", color: 0)
+        ])
+    }
+
+    func testInvalidStoredJSONFallsBackToEmptyLabels() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "local.desktopnames.tests"))
+        defaults.set(Data("invalid".utf8), forKey: "labels")
+        defer { defaults.set(Data("{}".utf8), forKey: "labels") }
+        let store = LabelStore(defaults: defaults)
+        XCTAssertEqual(store.labels, [:])
+        store.setName("Work", for: SpaceKey(raw: "work"))
+        XCTAssertEqual(store.labels, ["work": Label(name: "Work", color: 0)])
+    }
+
+    private func window(_ owner: String, _ layer: Int, _ x: Double, _ y: Double, _ width: Double, _ height: Double) -> [String: Any] {
+        [kCGWindowOwnerName as String: owner, kCGWindowLayer as String: layer,
+         kCGWindowBounds as String: ["X": x, "Y": y, "Width": width, "Height": height]]
+    }
+}

@@ -1,0 +1,38 @@
+# Desktop Names
+
+Desktop Names adds a separate rail of custom desktop names below Apple's Spaces bar while Mission Control is open. It runs in the menu bar and does not rename Apple's desktops. The rail ignores mouse input and follows the Spaces bar when it expands.
+
+## Build and run
+
+Requires macOS 14 or later and Xcode's Swift toolchain.
+
+```sh
+swift build
+swift test
+scripts/build-app.sh
+open build/DesktopNames.app
+```
+
+The build script creates an ad-hoc-signed app at `build/DesktopNames.app`. Repeated builds overwrite the same paths without deleting files.
+
+## Toggle and rename
+
+Click the menu bar icon and select **Show Names in Mission Control** to enable or disable the rail. Disabling it stops polling and hides all panels.
+
+Select a desktop in the menu to rename it. Choose **Save** to store the trimmed name, or leave the field empty to restore **Desktop N**. Each display has its own desktop list. The current desktop is marked in the menu and highlighted in the rail. Fullscreen apps are excluded.
+
+Names, colors, and the enabled setting persist in the `local.desktopnames` preferences domain. Names follow Space UUIDs. A space with an empty UUID uses its managed numeric ID instead.
+
+Choose **Quit Desktop Names** to exit.
+
+## Limits
+
+- The app uses private CGS APIs and WindowManager window geometry. macOS updates may break it.
+- It cannot be sandboxed or shipped on the App Store.
+- The 56pt inset from the Spaces bar window's bottom edge was measured on macOS 27.2.1.
+- No Accessibility, Screen Recording, or other permissions are required. Detection reads window owner, layer, and bounds, never window titles or captured pixels.
+- With separate Spaces disabled, CGS's `Main` display maps to the primary display. The rail appears there.
+- Names truncate at 190pt. A sufficiently large desktop list can make the rail wider than its display.
+- Names for deleted Spaces remain saved. An empty-UUID space's numeric fallback may change after the space is recreated.
+
+The core XCTest suite checks parsing, measured Mission Control fixtures, labels, colors, rail models, and coordinate conversion. Live Mission Control appearance and interaction require a separate verification pass.

@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+swift build -c release
+BIN_DIR="$(swift build -c release --show-bin-path)"
+APP="$ROOT/build/DesktopNames.app"
+mkdir -p "$APP/Contents/MacOS"
+cp "$BIN_DIR/DesktopNames" "$APP/Contents/MacOS/DesktopNames"
+printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.desktopnames</string>
+    <key>CFBundleName</key><string>Desktop Names</string>
+    <key>CFBundleExecutable</key><string>DesktopNames</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSUIElement</key><true/>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+</dict>
+</plist>' > "$APP/Contents/Info.plist"
+codesign --force --sign - "$APP"
+printf 'Built %s\n' "$APP"

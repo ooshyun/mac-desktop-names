@@ -8,7 +8,7 @@ final class DesktopNamesCoreTests: XCTestCase {
         ("external", CGRect(x: 1800, y: 0, width: 1920, height: 1080))
     ]
 
-    func testParsingNumbersOnlyDesktopsAndUsesIDForEmptyUUID() {
+    func testParsingNumbersDesktopsAcrossDisplaysAndUsesIDForEmptyUUID() {
         let raw: [[String: Any]] = [
             ["Display Identifier": "main", "Current Space": ["ManagedSpaceID": 3], "Spaces": [
                 ["ManagedSpaceID": 1, "uuid": "", "type": 0],
@@ -25,7 +25,7 @@ final class DesktopNamesCoreTests: XCTestCase {
                 Desktop(key: SpaceKey(raw: "work"), number: 2, isCurrent: true)
             ]),
             DisplaySpaces(displayID: "external", desktops: [
-                Desktop(key: SpaceKey(raw: "mail"), number: 1, isCurrent: true)
+                Desktop(key: SpaceKey(raw: "mail"), number: 3, isCurrent: true)
             ])
         ])
     }

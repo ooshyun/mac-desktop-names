@@ -32,8 +32,11 @@ public struct DisplaySpaces: Equatable {
     }
 }
 
+// Mission Control numbers desktops across all displays in this order ("Desktop 6" on a
+// second display after five on the first), so numbering continues between displays.
 public func parseDisplaySpaces(_ raw: [[String: Any]]) -> [DisplaySpaces] {
-    raw.compactMap { display in
+    var numbered = 0
+    return raw.compactMap { display in
         guard let id = display["Display Identifier"] as? String,
               let spaces = display["Spaces"] as? [[String: Any]] else { return nil }
         let current = (display["Current Space"] as? [String: Any])?["ManagedSpaceID"] as? Int
@@ -42,9 +45,10 @@ public func parseDisplaySpaces(_ raw: [[String: Any]]) -> [DisplaySpaces] {
             guard space["type"] as? Int == 0,
                   let managedID = space["ManagedSpaceID"] as? Int,
                   let uuid = space["uuid"] as? String else { continue }
+            numbered += 1
             desktops.append(Desktop(
                 key: SpaceKey(raw: uuid.isEmpty ? "id:\(managedID)" : uuid),
-                number: desktops.count + 1,
+                number: numbered,
                 isCurrent: managedID == current
             ))
         }

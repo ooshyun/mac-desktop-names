@@ -1,5 +1,5 @@
 <div align="center">
-  <!-- App icon: add docs/icon.png here once the icon is chosen. -->
+  <img src="docs/icon.png" width="128" height="128" alt="Desktop Names app icon">
   <h1>Desktop Names</h1>
   <p>Name your Mission Control desktops, and see those names every time you open Mission Control.</p>
 
@@ -81,6 +81,8 @@ swift test
 ```
 
 The core XCTest suite checks parsing, measured Mission Control fixtures, labels, colors, rail models, and coordinate conversion.
+
+The app icon is drawn in code. After changing it, run `swift scripts/make-icon.swift` to regenerate `Resources/AppIcon.icns` and `docs/icon.png`. The menu bar icon is a template image drawn in `AppController`.
 
 The build script signs with the first Apple Development identity it finds, or with `SIGN_IDENTITY`, so the Accessibility grant survives rebuilds. Without an identity it signs ad hoc, and the grant must be renewed after each build.
 

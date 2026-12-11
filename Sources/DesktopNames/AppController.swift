@@ -40,11 +40,27 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var desktopButtons: [Int: AXUIElement] = [:]
     private(set) var phase: Phase = .off
 
+    /// The app icon's three named chips as dots and lines. A template image, so the menu bar
+    /// tints it for light and dark appearances.
+    private static func railMenuBarImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.setFill()
+            let rows: [(centerY: CGFloat, barWidth: CGFloat)] = [(4.5, 8.5), (9, 6), (13.5, 7.5)]
+            for row in rows {
+                NSBezierPath(ovalIn: NSRect(x: 2.1, y: row.centerY - 1.5, width: 3, height: 3)).fill()
+                let bar = NSRect(x: 7, y: row.centerY - 0.9, width: row.barWidth, height: 1.8)
+                NSBezierPath(roundedRect: bar, xRadius: 0.9, yRadius: 0.9).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Desktop Names"
+        return image
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "rectangle.3.group", accessibilityDescription: "Desktop Names")
-        image?.isTemplate = true
-        item.button?.image = image
+        item.button?.image = Self.railMenuBarImage()
         item.button?.toolTip = "Desktop Names"
         let menu = NSMenu()
         menu.delegate = self
